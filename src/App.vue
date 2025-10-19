@@ -1,28 +1,81 @@
 <template>
-  <div id="app">
-    <img alt="Vue logo" src="./assets/logo.png">
-    <HelloWorld msg="Welcome to Your Vue.js App"/>
+  <div id="app" class="app">
+    <AppHeader />
+    <div class="content">
+      <router-view v-slot="{ Component }">
+        <component
+          :is="Component"
+          :items="items"
+          @save-item="saveItem"
+          @delete="deleteItem"
+          @edit="editItem"
+        />
+      </router-view>
+    </div>
+    <AppFooter />
   </div>
 </template>
 
-<script>
-import HelloWorld from './components/HelloWorld.vue'
+<script lang="ts">
+import { defineComponent, reactive, watch } from "vue";
+import AppHeader from "./components/AppHeader/AppHeader.vue";
+import AppFooter from "./components/AppFooter/AppFooter.vue";
+import { useRouter } from "vue-router";
+import { Item } from "./models/Item";
 
-export default {
-  name: 'App',
-  components: {
-    HelloWorld
-  }
-}
+import "./assets/styles.css";
+
+export default defineComponent({
+  name: "App",
+  components: { AppHeader, AppFooter },
+  setup() {
+    const router = useRouter();
+    const items = reactive<Item[]>(
+      JSON.parse(localStorage.getItem("items") || "[]")
+    );
+
+    watch(
+      items,
+      (newItems) => {
+        localStorage.setItem("items", JSON.stringify(newItems));
+      },
+      { deep: true }
+    );
+
+    const saveItem = (item: Item) => {
+      const index = items.findIndex((i) => i.sku === item.sku);
+      if (index !== -1) {
+        items[index] = item;
+      } else {
+        items.push(item);
+      }
+    };
+
+    const deleteItem = (item: Item) => {
+      const index = items.findIndex((i) => i.sku === item.sku);
+      if (index !== -1) items.splice(index, 1);
+    };
+
+    const editItem = (item: Item) => {
+      router.push({
+        path: "/update-item",
+        query: { editItem: JSON.stringify(item) },
+      });
+    };
+
+    return { items, saveItem, editItem, deleteItem };
+  },
+});
 </script>
 
 <style>
-#app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-align: center;
-  color: #2c3e50;
-  margin-top: 60px;
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app > .content {
+  flex: 1;
 }
 </style>
